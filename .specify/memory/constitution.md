@@ -1,24 +1,32 @@
 <!--
 Sync Impact Report
 ==================
-Version change: 2.0.0 → 2.1.0
-Bump rationale: MINOR. Principle IV gains rules for data-provider account credentials
-(Capital IQ Pro web login). Nothing is removed; the Technology section's separate password
-rule is replaced by a pointer to Principle IV, which resolves a conflict between the two.
+Version change: 2.1.0 → 2.2.0
+Bump rationale: MINOR. The repository is public, so the watchlist and real sample data move out
+of version control. This reverses where two files live, not a principle: it applies Principle
+IV (private data stays local) more strictly and adds guidance (example file, skip-when-absent
+tests). No principle is removed or redefined, so MAJOR is not warranted.
 
 Modified principles:
-- IV. Local-First and Private (title unchanged): `.env` secrets narrowed to API keys and
-  Twilio values; new credential rules (prefer manual login + persistent browser profile;
-  stored password only in Windows Credential Manager via keyring; no MFA/CAPTCHA/SSO
-  automation; browser profile and cookies are secrets kept outside the repo; no credentials
-  or token-bearing URLs in logs, screenshots or traces; local-only, off by default).
+- IV. Local-First and Private (title unchanged): git-ignored list now also covers
+  `sample_data/` and the real watchlist file and its backups; states that licensed data and the
+  owner's valuation settings must not be committed to the public repository.
 
 Modified sections:
-- Technology & Data Constraints: "Automated downloads" defers to Principle IV for credentials;
-  records that access is via the web login, not the Excel plug-in.
+- Technology & Data Constraints, Watchlist: was "config file under version control"; now a
+  local, git-ignored file, plus a committed example file with dummy values that documents every
+  field. Owner is responsible for backing up the real file.
+- Technology & Data Constraints, Tests: committed fixtures are hand-made copies of the export
+  layout; real exports stay in `sample_data/`, and tests needing them skip when absent.
+- Development Workflow & Quality Gates, Test gate: ingest tests split into always-run fixture
+  tests and run-when-present real-data tests; the example watchlist must load in tests.
 
-Prior history: 1.0.0 → 2.0.0 made Principle III non-negotiable and fixed Python 3.12, uv and
-pytest as the toolchain.
+In-flight specs affected:
+- specs/001-ciq-ingest-watchlist-seed/spec.md: FR-036 and FR-037 already match this version.
+  No changes needed.
+
+Prior history: 2.0.0 → 2.1.0 added data-provider credential rules to Principle IV;
+1.0.0 → 2.0.0 made Principle III non-negotiable and fixed Python 3.12, uv and pytest.
 
 Added sections: none
 Removed sections: none
@@ -26,7 +34,8 @@ Removed sections: none
 Follow-up TODOs:
 - pyproject.toml declares requires-python >=3.10; the constitution now requires 3.12. Set
   requires-python and add .python-version (3.12) in feature 001.
-- .gitignore does not yet ignore data/ (Principle IV). Add it in feature 001.
+- .gitignore does not yet ignore data/ or the real watchlist file (Principle IV). Add both in
+  feature 001. `sample_data/` is already ignored.
 - No tests/ directory or vix_alert regression tests exist yet (Principle III). Add them in
   feature 001, before any other feature work touches the repo.
 - The brief's "existing VIX SMS alerts" are not in committed code; Principle III protects
@@ -115,8 +124,10 @@ private.
     URLs carrying session or password-reset tokens MUST NOT be logged or stored.
   - Credential-based download is off by default and runs only on the owner's local machine.
     It MUST NOT be enabled on a cloud deployment.
-- Data folders (`data/inbox/`, `data/processed/`, `data/store/`) and `.env` MUST be
-  git-ignored.
+- Data folders (`data/inbox/`, `data/processed/`, `data/store/`), the real sample data folder
+  (`sample_data/`), the real watchlist file and its backups, and `.env` MUST be git-ignored. The
+  repository is public: licensed data (Capital IQ, Wind) and the owner's own valuation settings
+  MUST NOT be committed.
 - The app MUST NOT send telemetry or analytics to third parties. Outbound network calls are
   limited to configured data sources and the configured notification provider.
 - Configuration MUST come from environment variables or a config file, with no hard-coded
@@ -170,8 +181,10 @@ check, rather than unintended trades.
   Dependencies are declared in `pyproject.toml` and locked in `uv.lock`; both MUST be committed
   together. Commands run through `uv run` (for example `uv run pytest`). Ad-hoc `pip install`
   into the project environment is not allowed.
-- **Tests**: pytest is the only test framework. Tests live in `tests/`, with sample data in
-  `tests/fixtures/`.
+- **Tests**: pytest is the only test framework. Tests live in `tests/`. Committed fixtures in
+  `tests/fixtures/` are small hand-made files that copy the real export layouts with made-up
+  values. Real exports live in the git-ignored `sample_data/` folder; tests that need them run
+  when it is present and skip, naming the missing file, when it is not.
 - **UI**: Streamlit.
 - **Layout**: `src/vix_alert/` stays as is; new code lives in its own package(s) beside it
   (proposed `src/market_dash/`, refined in the plan phase).
@@ -179,8 +192,11 @@ check, rather than unintended trades.
   MUST follow the ingest contract in `doc/PROJECT_BRIEF.md` §5 (ticker from the column label,
   frequency from the column label, newest-first rows re-sorted ascending, thousands separators
   stripped, `NM`/`NA`/blank treated as missing).
-- **Watchlist**: an editable config file (YAML or TOML) under version control is the source of
-  truth. The spreadsheet import is a one-time seed, not a sync.
+- **Watchlist**: an editable config file (YAML or TOML) on the owner's machine is the source of
+  truth. Because the repository is public, the real file MUST be local and git-ignored (location
+  from config), and backing it up is the owner's responsibility. A committed example file with
+  dummy tickers and values MUST document every supported field and MUST be kept in step with the
+  real format. The spreadsheet import is a one-time seed, not a sync.
 - **Automated downloads**: any automated retrieval from Capital IQ MUST NOT be built or enabled
   until the owner confirms the license terms allow it. When built, it MUST be off by default,
   MUST handle credentials, sessions and MFA as Principle IV requires, and MUST write the same
@@ -197,8 +213,9 @@ check, rather than unintended trades.
   how the feature complies, or records a justified exception.
 - **Test gate**:
   - Numeric code: tests against known values (Principle I).
-  - Ingest code: tests using real sample CSVs in `tests/fixtures/`, including malformed and
-    duplicate inputs.
+  - Ingest code: tests using the hand-made fixtures (always run), including malformed and
+    duplicate inputs, plus tests against the real exports in `sample_data/` (run when present).
+  - Watchlist: the committed example file MUST load without errors in tests.
   - `vix_alert`: pytest regression tests pinning the CLI output and `VIXAnalyzer` API
     (Principle III), using mocked data sources so they run offline.
   - Notification code: tests run in dry-run mode only; tests MUST NOT send real messages.
@@ -223,4 +240,4 @@ every feature must follow.
   compliance is verified. Exceptions MUST be written down with a reason in the plan's
   complexity or exceptions section; unexplained deviations are defects.
 
-**Version**: 2.1.0 | **Ratified**: 2026-12-07 | **Last Amended**: 2026-12-07
+**Version**: 2.2.0 | **Ratified**: 2026-12-07 | **Last Amended**: 2026-12-07
