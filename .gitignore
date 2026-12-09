@@ -43,3 +43,9 @@ Thumbs.db
 
 # sample data
 sample_data/
+
+# market_dash local data and owner settings (constitution IV; public repo)
+.venv/
+data/
+config/watchlist.toml
+config/watchlist.toml.*

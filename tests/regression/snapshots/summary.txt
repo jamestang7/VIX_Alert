@@ -1,0 +1,18 @@
+
+VIX ANALYSIS SUMMARY
+==================================================
+Last Updated: 2026-02-12 00:00:00
+Observations: 30
+
+Current VIX: 26.10
+Status: EXTREME HIGH (>+2std)
+
+Statistical Thresholds:
+==================================================
+Mean + 2std:  22.12
+Mean + 1std:  19.56
+Mean:         16.99
+Mean - 1std:  14.43
+Mean - 2std:  11.87
+
+Standard Deviation: 2.56

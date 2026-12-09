@@ -39,7 +39,7 @@
   sheet is still missing; it is listed as a dependency, not a clarification.
 - Iteration 3: the stock sheet arrived in `sample_data/` and was read. Spec corrected to the real
   data: 36 rows; bands may sit on two metrics (INTC, V) or none (CEG); MCD's negative value is on
-  an unbanded metric; TSLA's P/E 255.9 is banded. FR-023, FR-025, FR-027, FR-029, FR-030, Story 4
+  an unbanded metric; TSLA's P/E above 200 is banded. FR-023, FR-025, FR-027, FR-029, FR-030, Story 4
   and SC-005 updated with exact expected counts (39 entries, 37 band sets). Still open: FR-012,
   FR-037.
 - File-format details (byte-order mark, quoted labels, date format) describe the input contract

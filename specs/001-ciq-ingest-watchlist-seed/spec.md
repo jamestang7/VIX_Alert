@@ -38,13 +38,13 @@ history windows are not stated in the headers. It has no 机会/关注/危险 ba
   full-width parentheses.
 - **Bands are not always on one metric**: INTC has P/B and P/S bands; V has P/E and P/B bands.
   **CEG has no bands.** The other 33 rows have bands on exactly one metric.
-- **RACE**: all three P/E band cells hold two values (`50（68）`, `35（60）`, `65（75）`); its P/B
+- **RACE**: all three P/E band cells hold two values, written like `40（55）`; its P/B
   cell is blank.
-- **Not-meaningful values are not always on the band metric**: MCD's P/B is −101.85 but its bands
-  are on P/E. INTC's P/E is 831 but its bands are on P/B and P/S.
-- **TSLA's P/E is 255.9 and its bands are on P/E** (20 / 30 / 66), so a high P/E is a real,
-  tracked value for TSLA. AMD's P/E is 100.4 (bands on P/S).
-- Index rows SPX and NDX have P/E only, and P/E bands (SPX 21 / 25 / 33, NDX 27 / 33 / 36.5).
+- **Not-meaningful values are not always on the band metric**: MCD's P/B is negative but its bands
+  are on P/E. INTC's P/E is far above 200 but its bands are on P/B and P/S.
+- **TSLA's P/E is above 200 and its bands are on P/E** (all three set), so a high P/E is a real,
+  tracked value for TSLA. AMD's P/E is about 100 (bands on P/S).
+- Index rows SPX and NDX have P/E only, and a full set of P/E bands each.
 - Names are mostly Chinese with English in brackets (`苹果(APPLE)`), some Chinese only
   (`阿斯麦`), one English only (`CONSTELLATION ENERGY`).
 - In every band set, opportunity < watch < danger.
@@ -87,7 +87,7 @@ drop folder is empty.
 
 1. **Given** the DIS weekly export is in the drop folder, **When** the owner runs the ingest,
    **Then** storage holds 260 weekly DIS rows from 2021-12-10 to 2026-11-27, the row for
-   2026-11-27 has close 127.24, P/B 1.98, P/E 22.60 and P/S 2.18, and the file has moved to the
+   2026-11-27 has the same close, P/B, P/E and P/S as the export's newest row, and the file has moved to the
    processed folder.
 2. **Given** the DIS weekly and DIS daily exports are both in the drop folder, **When** the owner
    runs the ingest, **Then** both are stored as separate DIS series (weekly and daily) and neither
@@ -184,18 +184,19 @@ with the sheet row by row, and check that the review list contains the known edg
 2. **Given** rows with Wind codes `AAPL.O`, `DIS.N`, `BRK_B.N`, `SPX.GI` and `NDX.GI`, **When**
    seeded, **Then** the tickers become `AAPL`, `DIS`, `BRK.B`, `SPX` (S&P 500) and `NDX`
    (Nasdaq-100), with the original Wind code kept for reference.
-3. **Given** the DIS row, whose only filled band columns are P/B (2.4 / 1.6 / 3.3), **When**
-   seeded, **Then** DIS has P/B bands with opportunity 1.6, watch 2.4, danger 3.3, and no P/E or
-   P/S bands.
+3. **Given** a row whose only filled band columns are P/B, say 关注值 3.0, 机会值 2.0 and 危险值
+   4.0 (made-up values; DIS has this shape in the real sheet), **When** seeded, **Then** the entry
+   has P/B bands with opportunity 2.0, watch 3.0, danger 4.0, and no P/E or P/S bands.
 4. **Given** the INTC row (P/B and P/S bands) and the V row (P/E and P/B bands), **When** seeded,
    **Then** both sets of bands are kept on each entry.
 5. **Given** the CEG row with no band values, **When** seeded, **Then** CEG is added without bands
    and appears on the review list as "no bands".
-6. **Given** the RACE row with cells like `50（68）`, **When** seeded, **Then** 50 is stored as
-   the band value, 68 as an alternate value, and RACE appears on the review list.
-7. **Given** the MCD row with P/B −101.85, **When** seeded, **Then** MCD is marked "not
+6. **Given** the RACE row with dual-value cells, such as the made-up `40（55）`, **When** seeded,
+   **Then** 40 is stored as the band value, 55 as an alternate value, and RACE appears on the
+   review list.
+7. **Given** the MCD row with a negative P/B, **When** seeded, **Then** MCD is marked "not
    meaningful" for P/B and appears on the review list, and its P/E bands are kept unchanged.
-8. **Given** the INTC row with P/E 831 and the TSLA row with P/E 255.9, **When** seeded, **Then**
+8. **Given** the INTC and TSLA rows with P/E above 200, **When** seeded, **Then**
    both appear on the review list as "P/E above review level (200)", neither is marked not
    meaningful, and TSLA's P/E bands are kept. The owner can then set a P/E ceiling for INTC only.
 9. **Given** a watchlist file already exists, **When** the owner runs the seed again without
@@ -208,8 +209,8 @@ with the sheet row by row, and check that the review list contains the known edg
 
 ### Edge Cases
 
-- **Extreme but positive multiples**: INTC's P/E of 831 is not meaningful, but DIS P/E of about
-  130–140 in late 2021, NVDA P/E of about 95, and TSLA P/E of 255.9 (which TSLA's own P/E bands
+- **Extreme but positive multiples**: INTC's P/E (far above 200) is not meaningful, but DIS P/E
+  above 100 in late 2021, NVDA P/E near 100, and TSLA P/E above 200 (which TSLA's own P/E bands
   track) are real values. No fixed ceiling is applied; values above 200 are put to the owner, who
   sets ceilings per ticker (FR-012).
 - **Unknown ticker**: an export for a ticker not on the watchlist is still stored, and flagged
@@ -225,7 +226,7 @@ with the sheet row by row, and check that the review list contains the known edg
   left in place and listed as skipped; never moved or deleted.
 - **Empty file or header only**: rejected.
 - **Dates after the ingest day**: rejected.
-- **Very large values in volume** with thousands separators (`"406,985,086"`): read correctly.
+- **Very large values in volume** with thousands separators (`"987,654,321"`): read correctly.
 - **Sheet layout changes** (a band column missing or renamed): seed stops before writing anything
   and lists the missing columns.
 - **Sheet row with bands on two metrics** (INTC, V): all band sets kept.
@@ -332,13 +333,13 @@ with the sheet row by row, and check that the review list contains the known edg
   危险值 as the danger (expensive) line. Rows with no bands MUST be imported without bands and put
   on the review list. Band sets with only some of the three values MUST keep the filled values
   and go on the review list.
-- **FR-026**: Cells holding two values, such as `50（68）` or `50(68)`, MUST store the first as
+- **FR-026**: Cells holding two values, such as `40（55）` or `40(55)`, MUST store the first as
   the band value and the bracketed one as an alternate, and put the entry on the review list.
 - **FR-027**: For each metric (P/E, P/B or P/S, banded or not) of each sheet row:
   - a zero or negative current value MUST mark the entry not meaningful for that metric (FR-012)
     and put it on the review list (MCD P/B);
   - a current value above the review level MUST put the entry on the review list without marking
-    it (INTC P/E 831, TSLA P/E 255.9).
+    it (INTC P/E, TSLA P/E).
   The sheet's value itself is not stored (FR-029). Marks are a starting point the owner can
   remove; later features judge stored history by FR-012 directly.
 - **FR-028**: Bands not in the order opportunity < watch < danger MUST be kept as entered and put
@@ -354,8 +355,8 @@ with the sheet row by row, and check that the review list contains the known edg
   P/E). SPX and NDX appear in both sheets and MUST produce one entry each, not two. The index
   sheet's market data (% changes, P/E, percentiles) MUST NOT be copied into the watchlist (FR-029);
   its percentiles are kept out of this feature because their history windows are unlabelled.
-- **FR-031**: Each entry MUST allow optional target multiples. The seed MUST add DIS P/B 3.0 and
-  3.3 (brief §12, question 2).
+- **FR-031**: Each entry MUST allow optional target multiples. The seed MUST add the target
+  multiples listed in brief §12, question 2 (two P/B targets for one ticker).
 - **FR-032**: After seeding, the watchlist file MUST be the source of truth. It MUST be checked
   whenever it is loaded, and errors (duplicate tickers, unknown metric, non-numeric band or
   ceiling, non-positive ceiling) MUST be reported with the entry and field.
@@ -413,8 +414,8 @@ with the sheet row by row, and check that the review list contains the known edg
 - **SC-005**: The seed produces 36 stock-sheet entries plus DJI, RUI and SOX from the index sheet
   (39 entries, SPX and NDX not duplicated). All 35 rows that have bands keep every band value
   exactly as in the sheet (37 band sets, counting INTC and V twice). The review list contains at
-  least CEG (no bands), RACE (dual values), MCD (P/B not meaningful), INTC (P/E 831 above review
-  level) and TSLA (P/E 255.9 above review level). Only MCD P/B is marked not meaningful.
+  least CEG (no bands), RACE (dual values), MCD (P/B not meaningful), INTC (P/E above review
+  level) and TSLA (P/E above review level). Only MCD P/B is marked not meaningful.
 - **SC-006**: Starting from the run summary, the owner can find why a file was rejected in under
   1 minute, without opening the file.
 - **SC-007**: The `vix-alert` command's output and the `VIXAnalyzer` results are unchanged before
